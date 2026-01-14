@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>조영신의 아침 – 텍스트 어드벤처</title>
+  <style>
+    * {
+      box-sizing: border-box; /* 패딩이 너비에 영향을 주지 않도록 설정 */
+    }
+
+    body {
+      background: #111;
+      color: #eee;
+      font-family: "Noto Sans KR", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh; /* height 대신 min-height로 모바일 브라우저 대응 */
+      margin: 0;
+      padding: 15px; /* 모바일 외곽 여백 */
+    }
+
+    #game {
+      width: 100%;
+      max-width: 500px; /* 모바일에서 너무 퍼지지 않게 제한 */
+      background: #1c1c1c;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 1.4rem;
+      text-align: center;
+      color: #fff;
+    }
+
+    #life {
+      text-align: right;
+      font-weight: bold;
+      margin-bottom: 15px;
+      color: #ff4d4d;
+      font-size: 1.1rem;
+    }
+
+    #text {
+      line-height: 1.7;
+      white-space: pre-line;
+      margin-bottom: 25px;
+      min-height: 120px;
+      font-size: 1.05rem;
+      word-break: keep-all; /* 한글 단어 끊김 방지 */
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    button {
+      background: #333;
+      color: #fff;
+      border: none;
+      padding: 16px; /* 터치하기 좋게 패딩 증가 */
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 500;
+      transition: background 0.2s;
+      -webkit-tap-highlight-color: transparent; /* 모바일 터치 시 파란 박스 제거 */
+    }
+
+    button:active {
+      background: #444; /* 터치 시 피드백 */
+    }
+
+    .danger {
+      background: #5a1e1e;
+    }
+
+    .danger:active {
+      background: #7a2a2a;
+    }
+
+    .end {
+      text-align: center;
+      font-size: 1.1rem;
+      color: #ffd700;
+    }
+
+    /* 화면이 아주 작은 기기 대응 */
+    @media (max-width: 350px) {
+      #game { padding: 15px; }
+      h1 { font-size: 1.2rem; }
+      button { padding: 12px; font-size: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <h1>조영신의 아침</h1>
+    <div id="life">라이프 ♥♥♥</div>
+    <div id="text"></div>
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <script>
+    let life = 3;
+
+    const lifeEl = document.getElementById("life");
+    const textEl = document.getElementById("text");
+    const choicesEl = document.getElementById("choices");
+
+    function updateLife() {
+      lifeEl.textContent = "라이프 " + "♥".repeat(life);
+    }
+
+    function clearChoices() {
+      choicesEl.innerHTML = "";
+    }
+
+    function addChoice(text, callback, danger = false) {
+      const btn = document.createElement("button");
+      btn.textContent = text;
+      if (danger) btn.classList.add("danger");
+      btn.onclick = (e) => {
+        e.preventDefault(); // 기본 동작 방지
+        callback();
+      };
+      choicesEl.appendChild(btn);
+    }
+
+    function show(text) {
+      textEl.textContent = text;
+      clearChoices();
+    }
+
+    function loseLife(reason, nextScene) {
+      life--;
+      updateLife();
+
+      if (life <= 0) {
+        gameOver(reason);
+        return;
+      }
+
+      show(
+        `아앗!\n\n${reason}\n\n라이프가 1 감소했다.`
+      );
+
+      addChoice("계속", nextScene);
+    }
+
+    function gameOver(reason) {
+      show(
+        `난 이대로.. 비둘기로 죽는건가..\n\n${reason}\n\n라이프를 모두 소진했다.`
+      );
+      textEl.classList.add("end");
+      addChoice("다시 시작", () => location.reload());
+    }
+
+    function ending() {
+      show(
+        `강한 충격.\n\n순간적으로 시야가 뒤집히고, 다시 익숙한 감각이 돌아온다.\n\n당신은 다시 조영신이다.\n고대구로병원 앞, 바닥에 떨어진 커피와 놀라서 날아가는 비둘기.\n\n조금 어지럽지만… 살아 있다.\n\n엔딩: 무사 생환`
+      );
+      textEl.classList.add("end");
+      addChoice("처음부터 다시 보기", () => location.reload());
+    }
+
+    /* ===== 게임 ===== */
+
+    function start() {
+      updateLife();
+      show(
+        `아침 8시.\n\n조영신, 33세.\n여자 간호사.\n\n편의점에서 산 달달한 라떼를 들고 고대구로병원 정신과 병동으로 출근 중이다.\n\n"나는 언제 탈임상하나. 지겹다. 지겨워. 에휴."\n\n그 순간—`
+      );
+
+      addChoice("병원 정문으로 걸어간다", collision);
+      addChoice("휴대폰을 보며 걷는다", () =>
+        loseLife("전방을 보지 못한 채 걸었다.", collision), true);
+    }
+
+    function collision() {
+      show(
+        `퍽—!\n\n무언가가 얼굴을 강하게 스친다.\n\n파닥, 파닥.\n\n당신은 비둘기가 되어 있다.\n\n"으악. 이게 뭐야. 끔찍해!"`
+      );
+
+      addChoice("당황해서 날아오른다", () =>
+        loseLife("균형을 잃고 바닥에 다시 떨어졌다.", pigeonStreet), true);
+
+      addChoice("주변을 관찰한다", pigeonStreet);
+    }
+
+    function pigeonStreet() {
+      show(
+        `병원 앞 인도.\n\n거대한 사람들의 발.\n조금 떨어진 곳에 쓰러진 '당신의 몸'.\n\n나.. 저렇게 생겼었구나..\n`
+      );
+
+      addChoice("사람들에게 다가간다", () =>
+        loseLife("사람이 놀라 발로 쫓아냈다.", pigeonStreet), true);
+
+      addChoice("기억을 더듬는다", remember);
+    }
+
+    function remember() {
+      show(
+        `영혼이 바뀌었을 때,\n원래 몸에 강한 자극을 주면 돌아온다.\n\n'이마를 다시 부딪히면 돼.'`
+      );
+
+      addChoice("무작정 날아간다", () =>
+        loseLife("각도를 잘못 잡아 유리에 부딪혔다.", hospitalEntrance), true);
+
+      addChoice("높은 곳으로 이동한다", hospitalEntrance);
+    }
+
+    function hospitalEntrance() {
+      show(
+        `병원 입구 간판 위.\n\n아래에는 조영신의 몸.\n\n기회는 많지 않다.`
+      );
+
+      addChoice("급하게 내려간다", () =>
+        loseLife("속도가 부족해 어깨에 부딪혔다.", hospitalEntrance), true);
+
+      addChoice("각도를 계산한다", finalDive);
+    }
+
+    function finalDive() {
+      show(
+        `날개를 접는다.\n\n목표는 이마.\n\n지금이다.`
+      );
+
+      addChoice("돌진한다", ending);
+    }
+
+    start();
+  </script>
+</body>
+</html>
